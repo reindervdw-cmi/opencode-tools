@@ -133,9 +133,16 @@ export default class LspClient {
           didSave: false,
           willSave: false,
         },
+        documentSymbol: {
+          dynamicRegistration: false,
+          hierarchicalDocumentSymbolSupport: true,
+        },
       },
       workspace: {
         workspaceFolders: true,
+        symbol: {
+          dynamicRegistration: false,
+        },
       },
     };
 

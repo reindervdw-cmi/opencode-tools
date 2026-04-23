@@ -115,3 +115,78 @@ export interface ToolContext {
   /** The worktree root directory. */
   worktree: string;
 }
+
+/**
+ * Symbol kind as defined by the LSP specification.
+ * Values 1-26 represent different symbol types.
+ */
+export type SymbolKind =
+  | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+  | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+  | 21 | 22 | 23 | 24 | 25 | 26;
+
+/**
+ * Map from SymbolKind to human-readable names per LSP specification.
+ */
+export const SYMBOL_KIND_NAMES: Record<SymbolKind, string> = {
+  1: "File",
+  2: "Module",
+  3: "Namespace",
+  4: "Package",
+  5: "Class",
+  6: "Method",
+  7: "Property",
+  8: "Field",
+  9: "Constructor",
+  10: "Enum",
+  11: "Interface",
+  12: "Function",
+  13: "Variable",
+  14: "Constant",
+  15: "String",
+  16: "Number",
+  17: "Boolean",
+  18: "Array",
+  19: "Object",
+  20: "Key",
+  21: "Null",
+  22: "EnumMember",
+  23: "Struct",
+  24: "Event",
+  25: "Operator",
+  26: "TypeParameter",
+} as const;
+
+/**
+ * Represents a symbol in a document (hierarchical structure).
+ * DocumentSymbol supports nested children for tree structures.
+ */
+export interface DocumentSymbol {
+  /** The name of this symbol. */
+  name: string;
+  /** Additional detail for this symbol (e.g., function signature). */
+  detail?: string;
+  /** The kind of this symbol. */
+  kind: SymbolKind;
+  /** The range enclosing this symbol (including leading/trailing whitespace). */
+  range: LspRange;
+  /** The range that should be selected when navigating to this symbol. */
+  selectionRange: LspRange;
+  /** Children of this symbol (e.g., properties of a class). */
+  children?: DocumentSymbol[];
+}
+
+/**
+ * Represents information about a symbol in a flat list (non-hierarchical).
+ * Used by workspace symbol requests.
+ */
+export interface SymbolInformation {
+  /** The name of this symbol. */
+  name: string;
+  /** The kind of this symbol. */
+  kind: SymbolKind;
+  /** The location of this symbol. */
+  location: LspLocation;
+  /** The name of the symbol containing this symbol (e.g., class name for a method). */
+  containerName?: string;
+}
