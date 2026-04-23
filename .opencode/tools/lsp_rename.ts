@@ -192,6 +192,12 @@ export default tool({
       // Apply mode: write edits to disk
       if (args.apply === true) {
         const modifiedFiles = applyEdits(fileEdits);
+        
+        // Sync modified documents with the language server so future requests use fresh content
+        for (const modifiedFile of modifiedFiles) {
+          await client.syncDocument(modifiedFile);
+        }
+        
         const fileList = modifiedFiles.map((f) => `  - ${f}`).join("\n");
         return `Renamed to '${args.newName}'. Applied changes to ${modifiedFiles.length} file(s):\n${fileList}`;
       }

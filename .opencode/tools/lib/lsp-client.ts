@@ -11,6 +11,8 @@ import type {
   InitializeResult,
   ClientCapabilities,
   DidOpenTextDocumentParams,
+  DidChangeTextDocumentParams,
+  DidCloseTextDocumentParams,
 } from "vscode-languageserver-protocol";
 
 /**
@@ -48,7 +50,7 @@ export default class LspClient {
   private process: ChildProcess | null = null;
   private connection: MessageConnection | null = null;
   private isReady = false;
-  private openedDocuments = new Set<string>();
+  private openedDocuments = new Map<string, number>(); // uri -> version
 
   constructor(config: LanguageServerConfig, workspaceRoot: string) {
     this.config = config;
@@ -191,7 +193,64 @@ export default class LspClient {
     };
 
     this.connection.sendNotification("textDocument/didOpen", params);
-    this.openedDocuments.add(uri);
+    this.openedDocuments.set(uri, 1);
+  }
+
+  /**
+   * Sync a document that was modified externally (e.g., after applying edits).
+   * Closes and reopens the document to refresh the language server's view.
+   */
+  async syncDocument(filePath: string): Promise<void> {
+    if (!this.connection || !this.isReady) {
+      throw new Error("LSP client is not started");
+    }
+
+    const uri = filePathToUri(filePath);
+    const currentVersion = this.openedDocuments.get(uri);
+
+    if (currentVersion === undefined) {
+      // Not opened yet, just open it
+      await this.openDocument(filePath);
+      return;
+    }
+
+    // Read new file content from disk
+    const text = readFileSync(filePath, "utf-8");
+    const newVersion = currentVersion + 1;
+
+    // Send didChange with full content replacement
+    const changeParams: DidChangeTextDocumentParams = {
+      textDocument: {
+        uri,
+        version: newVersion,
+      },
+      contentChanges: [{ text }], // Full document sync
+    };
+
+    this.connection.sendNotification("textDocument/didChange", changeParams);
+    this.openedDocuments.set(uri, newVersion);
+  }
+
+  /**
+   * Close a document in the language server.
+   */
+  async closeDocument(filePath: string): Promise<void> {
+    if (!this.connection || !this.isReady) {
+      return;
+    }
+
+    const uri = filePathToUri(filePath);
+
+    if (!this.openedDocuments.has(uri)) {
+      return;
+    }
+
+    const closeParams: DidCloseTextDocumentParams = {
+      textDocument: { uri },
+    };
+
+    this.connection.sendNotification("textDocument/didClose", closeParams);
+    this.openedDocuments.delete(uri);
   }
 
   /**

@@ -283,6 +283,11 @@ export default tool({
         if (hasEdit && action.edit) {
           const files = applyWorkspaceEdit(action.edit);
           modifiedFiles.push(...files);
+          
+          // Sync modified documents with the language server
+          for (const modifiedFile of files) {
+            await client.syncDocument(modifiedFile);
+          }
         }
 
         // Execute command if present
